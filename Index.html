@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mein Organiser & Finanzen</title>
+    <!-- Tailwind CSS für modernes, responsives Design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome für klare Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Slate 50 */
+            color: #1e293b; /* Slate 800 */
+        }
+        /* Sanfte Scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Custom Checkbox Styling */
+        .custom-checkbox:checked {
+            background-color: #2563eb;
+            border-color: #2563eb;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row antialiased selection:bg-blue-100 selection:text-blue-900">
+
+    <!-- Benachrichtigungs-Banner (Toast) statt alert() -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Bestätigungs-Modal statt confirm() -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 transform transition-all">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+                <h3 class="text-lg font-semibold text-slate-800" id="confirm-title">Bestätigung</h3>
+            </div>
+            <p class="text-slate-600 text-sm mb-6" id="confirm-message">Möchtest du diesen Eintrag wirklich löschen?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">Abbrechen</button>
+                <button id="confirm-ok" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 text-white hover:bg-rose-700 shadow-sm transition-colors">Löschen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Header -->
+    <header class="md:hidden bg-slate-900 text-white p-4 flex items-center justify-between sticky top-0 z-30 shadow-md">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-white shadow-inner">
+                <i class="fa-solid fa-layer-group"></i>
+            </div>
+            <span class="font-bold text-lg tracking-tight">Mein Organiser</span>
+        </div>
+        <button id="mobile-menu-btn" class="p-2 rounded-lg hover:bg-slate-800 text-slate-200 focus:outline-none">
+            <i class="fa-solid fa-bars text-xl"></i>
+        </button>
+    </header>
+
+    <!-- Seitenleiste (Navigation) -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 transform -translate-x-full md:relative md:translate-x-0 transition-transform duration-200 ease-in-out w-64 bg-slate-900 text-slate-300 flex flex-col justify-between z-40 shadow-xl md:shadow-none shrink-0">
+        <div>
+            <!-- Logo Bereich (Desktop) -->
+            <div class="hidden md:flex items-center gap-3 p-6 border-b border-slate-800">
+                <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md">
+                    <i class="fa-solid fa-layer-group text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-white text-lg leading-tight">Mein Organiser</h1>
+                    <p class="text-xs text-slate-400">Finanzen & Alltag</p>
+                </div>
+            </div>
+
+            <!-- Navigations-Links -->
+            <nav class="p-4 space-y-1.5" id="nav-links">
+                <button data-tab="finanzen" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-blue-600 text-white shadow-sm">
+                    <i class="fa-solid fa-wallet w-5 text-center"></i>
+                    <span>Geldzähler</span>
+                </button>
+                <button data-tab="notizen" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <i class="fa-solid fa-note-sticky w-5 text-center"></i>
+                    <span>Notizen</span>
+                </button>
+                <button data-tab="checklisten" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <i class="fa-solid fa-list-check w-5 text-center"></i>
+                    <span>Checklisten</span>
+                </button>
+                <button data-tab="termine" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <i class="fa-solid fa-calendar-days w-5 text-center"></i>
+                    <span>Termine</span>
+                </button>
+                <button data-tab="wochenplaner" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <i class="fa-solid fa-calendar-week w-5 text-center"></i>
+                    <span>Wochenplaner</span>
+                </button>
+                <button data-tab="telefonbuch" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-all">
+                    <i class="fa-solid fa-address-book w-5 text-center"></i>
+                    <span>Telefonbuch</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Backup & Datensicherung unten in der Seitenleiste -->
+        <div class="p-4 border-t border-slate-800 space-y-2">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500 px-2 mb-2">Datensicherung</p>
+            <button onclick="exportData()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors">
+                <i class="fa-solid fa-download w-4 text-center text-blue-400"></i>
+                <span>Backup speichern (JSON)</span>
+            </button>
+            <label class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer">
+                <i class="fa-solid fa-upload w-4 text-center text-emerald-400"></i>
+                <span>Backup laden</span>
+                <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)">
+            </label>
+        </div>
+    </aside>
+
+    <!-- Overlay für Mobile Menü -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900/50 z-30 hidden md:hidden"></div>
+
+    <!-- Hauptbereich -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full">
+
+        <!-- ========================================== -->
+        <!-- 1. MODUL: GELDZÄHLER & FINANZEN            -->
+        <!-- ========================================== -->
+        <section id="tab-finanzen" class="tab-content space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800">Geldzähler & Finanzen</h2>
+                    <p class="text-sm text-slate-500">Behalte deine Einnahmen und Ausgaben im Blick.</p>
+                </div>
+            </div>
+
+            <!-- Kontostand / Übersicht Karten -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Aktueller Saldo</p>
+                        <p id="fin-saldo" class="text-2xl sm:text-3xl font-bold text-slate-800 mt-1">0,00 €</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-scale-balanced"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Einnahmen</p>
+                        <p id="fin-einnahmen" class="text-2xl font-bold text-emerald-600 mt-1">+ 0,00 €</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-arrow-trend-up"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Ausgaben</p>
+                        <p id="fin-ausgaben" class="text-2xl font-bold text-rose-600 mt-1">- 0,00 €</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-arrow-trend-down"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Neue Buchung erfassen -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200/80">
+                <h3 class="text-base font-semibold text-slate-800 mb-4">Neue Buchung hinzufügen</h3>
+                <form id="fin-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Art</label>
+                        <select id="fin-typ" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                            <option value="ausgabe">Ausgabe (-)</option>
+                            <option value="einnahme">Einnahme (+)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Betrag (€)</label>
+                        <input type="number" id="fin-betrag" step="0.01" min="0.01" required placeholder="0.00" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Kategorie</label>
+                        <select id="fin-kategorie" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                            <option value="Lebensmittel">Lebensmittel</option>
+                            <option value="Wohnen & Miete">Wohnen & Miete</option>
+                            <option value="Freizeit & Kultur">Freizeit & Kultur</option>
+                            <option value="Mobilität & Auto">Mobilität & Auto</option>
+                            <option value="Shopping">Shopping</option>
+                            <option value="Gehalt / Lohn">Gehalt / Lohn</option>
+                            <option value="Sonstiges">Sonstiges</option>
+                        </select>
+                    </div>
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Beschreibung</label>
+                        <input type="text" id="fin-beschreibung" required placeholder="z.B. Wocheneinkauf Supermarkt" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Datum</label>
+                        <input type="date" id="fin-datum" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div class="sm:col-span-2 lg:col-span-6 flex justify-end mt-1">
+                        <button type="submit" class="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Buchung speichern</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Transaktionsliste -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <h3 class="text-base font-semibold text-slate-800">Letzte Buchungen</h3>
+                    <select id="fin-filter" onchange="renderFinanzen()" class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 bg-slate-50 outline-none">
+                        <option value="alle">Alle anzeigen</option>
+                        <option value="einnahme">Nur Einnahmen</option>
+                        <option value="ausgabe">Nur Ausgaben</option>
+                    </select>
+                </div>
+                <div class="divide-y divide-slate-100" id="fin-liste">
+                    <!-- Wird dynamisch gefüllt -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 2. MODUL: NOTIZEN                          -->
+        <!-- ========================================== -->
+        <section id="tab-notizen" class="tab-content hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800">Notizen</h2>
+                    <p class="text-sm text-slate-500">Halte Gedanken, Ideen und wichtige Infos fest.</p>
+                </div>
+                <div class="relative w-full sm:w-64">
+                    <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="notiz-suche" oninput="renderNotizen()" placeholder="Notizen durchsuchen..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+            </div>
+
+            <!-- Notiz erstellen / bearbeiten -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200/80">
+                <form id="notiz-form" class="space-y-3">
+                    <input type="hidden" id="notiz-id">
+                    <input type="text" id="notiz-titel" required placeholder="Titel der Notiz..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    <textarea id="notiz-inhalt" rows="3" required placeholder="Schreibe hier deine Notiz..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" id="notiz-cancel-edit" onclick="resetNotizForm()" class="hidden px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">Abbrechen</button>
+                        <button type="submit" id="notiz-submit-btn" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-xl shadow-sm transition-colors flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Notiz speichern</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Notizen Grid -->
+            <div id="notiz-liste" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Wird dynamisch gefüllt -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. MODUL: CHECKLISTEN                      -->
+        <!-- ========================================== -->
+        <section id="tab-checklisten" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800">Checklisten & To-Dos</h2>
+                <p class="text-sm text-slate-500">Einkaufslisten, Erledigungen und Aufgaben abhaken.</p>
+            </div>
+
+            <!-- Neuen Punkt hinzufügen -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80">
+                <form id="todo-form" class="flex flex-col sm:flex-row gap-3">
+                    <select id="todo-kategorie" class="rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none sm:w-44">
+                        <option value="Allgemein">Allgemein</option>
+                        <option value="Einkauf">Einkauf</option>
+                        <option value="Haushalt">Haushalt</option>
+                        <option value="Arbeit">Arbeit</option>
+                    </select>
+                    <input type="text" id="todo-text" required placeholder="Neue Aufgabe oder Einkaufsartikel..." class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    <button type="submit" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2 shrink-0">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Hinzufügen</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Checklisten-Anzeige -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                    <span id="todo-stats" class="text-xs font-medium text-slate-500">0 Aufgaben</span>
+                    <button onclick="clearCompletedTodos()" class="text-xs font-medium text-rose-600 hover:text-rose-700 hover:underline">Erledigte entfernen</button>
+                </div>
+                <div id="todo-liste" class="divide-y divide-slate-100">
+                    <!-- Wird dynamisch gefüllt -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 4. MODUL: TERMINE                          -->
+        <!-- ========================================== -->
+        <section id="tab-termine" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-800">Termine</h2>
+                <p class="text-sm text-slate-500">Wichtige Veranstaltungen, Arztbesuche und Fristen.</p>
+            </div>
+
+            <!-- Termin hinzufügen -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200/80">
+                <form id="termin-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Termin / Titel</label>
+                        <input type="text" id="termin-titel" required placeholder="z.B. Zahnarzttermin" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Datum</label>
+                        <input type="date" id="termin-datum" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Uhrzeit</label>
+                        <input type="time" id="termin-zeit" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div class="sm:col-span-2 lg:col-span-3">
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Ort / Notiz (optional)</label>
+                        <input type="text" id="termin-notiz" placeholder="z.B. Praxis Dr. Müller, Versichertenkarte mitnehmen" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-calendar-plus"></i>
+                            <span>Eintragen</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Terminliste -->
+            <div id="termin-liste" class="space-y-3">
+                <!-- Wird dynamisch gefüllt -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 5. MODUL: WOCHENPLANER                     -->
+        <!-- ========================================== -->
+        <section id="tab-wochenplaner" class="tab-content hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800">Wochenplaner</h2>
+                    <p class="text-sm text-slate-500">Plane deine Woche übersichtlich von Montag bis Sonntag.</p>
+                </div>
+                <button onclick="clearWochenplaner()" class="self-start sm:self-auto px-3.5 py-2 rounded-xl text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors">
+                    <i class="fa-solid fa-rotate-left mr-1"></i> Woche zurücksetzen
+                </button>
+            </div>
+
+            <!-- 7-Tage Grid -->
+            <div id="wochen-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <!-- Wird dynamisch für Mo-So gefüllt -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 6. MODUL: TELEFONBUCH                      -->
+        <!-- ========================================== -->
+        <section id="tab-telefonbuch" class="tab-content hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-800">Telefonbuch</h2>
+                    <p class="text-sm text-slate-500">Kontakte schnell finden und direkt anrufen.</p>
+                </div>
+                <div class="relative w-full sm:w-64">
+                    <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input type="text" id="kontakt-suche" oninput="renderKontakte()" placeholder="Name oder Nummer suchen..." class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+            </div>
+
+            <!-- Kontakt hinzufügen -->
+            <div class="bg-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-200/80">
+                <form id="kontakt-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Name</label>
+                        <input type="text" id="kontakt-name" required placeholder="Vor- und Nachname" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">Telefonnummer</label>
+                        <input type="tel" id="kontakt-telefon" required placeholder="0171 1234567" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-600 mb-1">E-Mail / Notiz (optional)</label>
+                        <input type="text" id="kontakt-info" placeholder="z.B. Nachbar oder E-Mail" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                    </div>
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-user-plus"></i>
+                            <span>Speichern</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Kontaktliste -->
+            <div id="kontakt-liste" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Wird dynamisch gefüllt -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT LOGIK & DATENHALTUNG            -->
+    <!-- ========================================== -->
+    <script>
+        // Zentraler Speicher-Schlüssel für localStorage
+        const STORAGE_KEY = 'mein_organiser_daten_v1';
+
+        // Standard-Datenstruktur
+        let appData = {
+            finanzen: [],
+            notizen: [],
+            todos: [],
+            termine: [],
+            wochenplaner: {
+                Montag: [],
+                Dienstag: [],
+                Mittwoch: [],
+                Donnerstag: [],
+                Freitag: [],
+                Samstag: [],
+                Sonntag: []
+            },
+            kontakte: []
+        };
+
+        // --- INITIALISIERUNG ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            setDefaultDates();
+            setupNavigation();
+            setupForms();
+            renderAll();
+        });
+
+        // Daten aus localStorage laden
+        function loadData() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    appData = { ...appData, ...parsed };
+                }
+            } catch (e) {
+                console.error('Fehler beim Laden der Daten:', e);
+                showToast('Fehler beim Laden der gespeicherten Daten.', 'error');
+            }
+        }
+
+        // Daten im localStorage speichern
+        function saveData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            } catch (e) {
+                console.error('Fehler beim Speichern:', e);
+                showToast('Speicher voll oder blockiert!', 'error');
+            }
+        }
+
+        // Heutiges Datum in Datumsfelder eintragen
+        function setDefaultDates() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('fin-datum').value = today;
+            document.getElementById('termin-datum').value = today;
+        }
+
+        // --- NAVIGATION & MOBILE MENÜ ---
+        function setupNavigation() {
+            const navBtns = document.querySelectorAll('.nav-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            const mobileBtn = document.getElementById('mobile-menu-btn');
+
+            function toggleMobileMenu(show) {
+                if (show) {
+                    sidebar.classList.remove('-translate-x-full');
+                    overlay.classList.remove('hidden');
+                } else {
+                    sidebar.classList.add('-translate-x-full');
+                    overlay.classList.add('hidden');
+                }
+            }
+
+            mobileBtn.addEventListener('click', () => toggleMobileMenu(true));
+            overlay.addEventListener('click', () => toggleMobileMenu(false));
+
+            navBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const targetTab = btn.getAttribute('data-tab');
+
+                    // Buttons aktualisieren
+                    navBtns.forEach(b => {
+                        b.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
+                        b.classList.add('text-slate-300', 'hover:bg-slate-800', 'hover:text-white');
+                    });
+                    btn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+                    btn.classList.remove('text-slate-300', 'hover:bg-slate-800', 'hover:text-white');
+
+                    // Bereiche umschalten
+                    tabContents.forEach(content => {
+                        if (content.id === `tab-${targetTab}`) {
+                            content.classList.remove('hidden');
+                        } else {
+                            content.classList.add('hidden');
+                        }
+                    });
+
+                    // Auf Mobilgeräten Menü schließen
+                    toggleMobileMenu(false);
+                });
+            });
+        }
+
+        // --- UI HELFER (TOAST & CONFIRM MODAL) ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgColor = type === 'error' ? 'bg-rose-600' : 'bg-slate-800';
+            const icon = type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-check';
+
+            toast.className = `${bgColor} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2.5 transform transition-all duration-300 translate-y-2 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-blue-400"></i><span>${escapeHTML(message)}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function customConfirm(message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            const msgEl = document.getElementById('confirm-message');
+            const okBtn = document.getElementById('confirm-ok');
+            const cancelBtn = document.getElementById('confirm-cancel');
+
+            msgEl.textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            okBtn.onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+            cancelBtn.onclick = cleanup;
+        }
+
+        // XSS-Schutz für Benutzereingaben
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.toString()
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function formatCurrency(num) {
+            return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(num);
+        }
+
+        function formatDateDE(dateStr) {
+            if (!dateStr) return '';
+            const [y, m, d] = dateStr.split('-');
+            return `${d}.${m}.${y}`;
+        }
+
+        // --- FORMULARE EINRICHTEN ---
+        function setupForms() {
+            // 1. Finanzen Formular
+            document.getElementById('fin-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const typ = document.getElementById('fin-typ').value;
+                const betrag = parseFloat(document.getElementById('fin-betrag').value);
+                const kategorie = document.getElementById('fin-kategorie').value;
+                const beschreibung = document.getElementById('fin-beschreibung').value.trim();
+                const datum = document.getElementById('fin-datum').value;
+
+                if (isNaN(betrag) || betrag <= 0) return;
+
+                appData.finanzen.unshift({
+                    id: Date.now(),
+                    typ,
+                    betrag,
+                    kategorie,
+                    beschreibung,
+                    datum
+                });
+
+                saveData();
+                renderFinanzen();
+                document.getElementById('fin-betrag').value = '';
+                document.getElementById('fin-beschreibung').value = '';
+                showToast('Buchung gespeichert');
+            });
+
+            // 2. Notizen Formular
+            document.getElementById('notiz-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = document.getElementById('notiz-id').value;
+                const titel = document.getElementById('notiz-titel').value.trim();
+                const inhalt = document.getElementById('notiz-inhalt').value.trim();
+
+                if (id) {
+                    const index = appData.notizen.findIndex(n => n.id == id);
+                    if (index !== -1) {
+                        appData.notizen[index] = { ...appData.notizen[index], titel, inhalt, datum: new Date().toLocaleDateString('de-DE') };
+                        showToast('Notiz aktualisiert');
+                    }
+                } else {
+                    appData.notizen.unshift({
+                        id: Date.now(),
+                        titel,
+                        inhalt,
+                        datum: new Date().toLocaleDateString('de-DE')
+                    });
+                    showToast('Notiz gespeichert');
+                }
+
+                saveData();
+                resetNotizForm();
+                renderNotizen();
+            });
+
+            // 3. Checklisten Formular
+            document.getElementById('todo-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const kategorie = document.getElementById('todo-kategorie').value;
+                const text = document.getElementById('todo-text').value.trim();
+                if (!text) return;
+
+                appData.todos.unshift({
+                    id: Date.now(),
+                    kategorie,
+                    text,
+                    erledigt: false
+                });
+
+                saveData();
+                renderTodos();
+                document.getElementById('todo-text').value = '';
+                showToast('Aufgabe hinzugefügt');
+            });
+
+            // 4. Termine Formular
+            document.getElementById('termin-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const titel = document.getElementById('termin-titel').value.trim();
+                const datum = document.getElementById('termin-datum').value;
+                const zeit = document.getElementById('termin-zeit').value;
+                const notiz = document.getElementById('termin-notiz').value.trim();
+
+                appData.termine.push({
+                    id: Date.now(),
+                    titel,
+                    datum,
+                    zeit,
+                    notiz
+                });
+
+                saveData();
+                renderTermine();
+                document.getElementById('termin-titel').value = '';
+                document.getElementById('termin-notiz').value = '';
+                showToast('Termin eingetragen');
+            });
+
+            // 6. Telefonbuch Formular
+            document.getElementById('kontakt-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('kontakt-name').value.trim();
+                const telefon = document.getElementById('kontakt-telefon').value.trim();
+                const info = document.getElementById('kontakt-info').value.trim();
+
+                appData.kontakte.push({
+                    id: Date.now(),
+                    name,
+                    telefon,
+                    info
+                });
+
+                saveData();
+                renderKontakte();
+                document.getElementById('kontakt-name').value = '';
+                document.getElementById('kontakt-telefon').value = '';
+                document.getElementById('kontakt-info').value = '';
+                showToast('Kontakt gespeichert');
+            });
+        }
+
+        function renderAll() {
+            renderFinanzen();
+            renderNotizen();
+            renderTodos();
+            renderTermine();
+            renderWochenplaner();
+            renderKontakte();
+        }
+
+        // ==========================================
+        // RENDER & LOGIK: 1. FINANZEN
+        // ==========================================
+        function renderFinanzen() {
+            const filter = document.getElementById('fin-filter').value;
+            let einnahmen = 0;
+            let ausgaben = 0;
+
+            appData.finanzen.forEach(item => {
+                if (item.typ === 'einnahme') einnahmen += item.betrag;
+                else ausgaben += item.betrag;
+            });
+
+            const saldo = einnahmen - ausgaben;
+            const saldoEl = document.getElementById('fin-saldo');
+            saldoEl.textContent = formatCurrency(saldo);
+            saldoEl.className = `text-2xl sm:text-3xl font-bold mt-1 ${saldo >= 0 ? 'text-slate-800' : 'text-rose-600'}`;
+
+            document.getElementById('fin-einnahmen').textContent = `+ ${formatCurrency(einnahmen)}`;
+            document.getElementById('fin-ausgaben').textContent = `- ${formatCurrency(ausgaben)}`;
+
+            const listeEl = document.getElementById('fin-liste');
+            const gefiltert = appData.finanzen
+                .filter(item => filter === 'alle' || item.typ === filter)
+                .sort((a, b) => new Date(b.datum) - new Date(a.datum));
+
+            if (gefiltert.length === 0) {
+                listeEl.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm">Noch keine Buchungen vorhanden.</div>`;
+                return;
+            }
+
+            listeEl.innerHTML = gefiltert.map(item => {
+                const isPlus = item.typ === 'einnahme';
+                return `
+                    <div class="p-4 flex items-center justify-between gap-4 hover:bg-slate-50 transition-colors">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${isPlus ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}">
+                                <i class="fa-solid ${isPlus ? 'fa-plus' : 'fa-minus'}"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <p class="font-medium text-slate-800 text-sm truncate">${escapeHTML(item.beschreibung)}</p>
+                                <div class="flex items-center gap-2 text-xs text-slate-500 mt-0.5">
+                                    <span class="bg-slate-100 px-2 py-0.5 rounded-md font-medium">${escapeHTML(item.kategorie)}</span>
+                                    <span>•</span>
+                                    <span>${formatDateDE(item.datum)}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-3 shrink-0">
+                            <span class="font-semibold text-sm sm:text-base ${isPlus ? 'text-emerald-600' : 'text-rose-600'}">
+                                ${isPlus ? '+' : '-'} ${formatCurrency(item.betrag)}
+                            </span>
+                            <button onclick="deleteFinanz(${item.id})" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors" title="Löschen">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteFinanz(id) {
+            customConfirm('Möchtest du diese Buchung wirklich löschen?', () => {
+                appData.finanzen = appData.finanzen.filter(i => i.id !== id);
+                saveData();
+                renderFinanzen();
+                showToast('Buchung gelöscht');
+            });
+        }
+
+        // ==========================================
+        // RENDER & LOGIK: 2. NOTIZEN
+        // ==========================================
+        function renderNotizen() {
+            const query = document.getElementById('notiz-suche').value.toLowerCase();
+            const listeEl = document.getElementById('notiz-liste');
+
+            const gefiltert = appData.notizen.filter(n =>
+                n.titel.toLowerCase().includes(query) || n.inhalt.toLowerCase().includes(query)
+            );
+
+            if (gefiltert.length === 0) {
+                listeEl.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200/80 text-center text-slate-400 text-sm">Keine Notizen gefunden.</div>`;
+                return;
+            }
+
+            listeEl.innerHTML = gefiltert.map(notiz => `
+                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between hover:shadow-md transition-shadow">
+                    <div>
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <h3 class="font-semibold text-slate-800 text-base leading-snug">${escapeHTML(notiz.titel)}</h3>
+                            <span class="text-[11px] text-slate-400 shrink-0">${escapeHTML(notiz.datum)}</span>
+                        </div>
+                        <p class="text-sm text-slate-600 whitespace-pre-line break-words">${escapeHTML(notiz.inhalt)}</p>
+                    </div>
+                    <div class="flex justify-end gap-1 mt-4 pt-3 border-t border-slate-100">
+                        <button onclick="editNotiz(${notiz.id})" class="px-2.5 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-50 rounded-lg transition-colors">
+                            <i class="fa-solid fa-pen mr-1"></i> Bearbeiten
+                        </button>
+                        <button onclick="deleteNotiz(${notiz.id})" class="px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                            <i class="fa-solid fa-trash-can mr-1"></i> Löschen
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function editNotiz(id) {
+            const notiz = appData.notizen.find(n => n.id === id);
+            if (!notiz) return;
+            document.getElementById('notiz-id').value = notiz.id;
+            document.getElementById('notiz-titel').value = notiz.titel;
+            document.getElementById('notiz-inhalt').value = notiz.inhalt;
+            document.getElementById('notiz-submit-btn').innerHTML = '<i class="fa-solid fa-check"></i><span>Aktualisieren</span>';
+            document.getElementById('notiz-cancel-edit').classList.remove('hidden');
+            document.getElementById('notiz-titel').focus();
+        }
+
+        function resetNotizForm() {
+            document.getElementById('notiz-id').value = '';
+            document.getElementById('notiz-titel').value = '';
+            document.getElementById('notiz-inhalt').value = '';
+            document.getElementById('notiz-submit-btn').innerHTML = '<i class="fa-solid fa-floppy-disk"></i><span>Notiz speichern</span>';
+            document.getElementById('notiz-cancel-edit').classList.add('hidden');
+        }
+
+        function deleteNotiz(id) {
+            customConfirm('Möchtest du diese Notiz wirklich löschen?', () => {
+                appData.notizen = appData.notizen.filter(n => n.id !== id);
+                saveData();
+                renderNotizen();
+                showToast('Notiz gelöscht');
+            });
+        }
+
+        // ==========================================
+        // RENDER & LOGIK: 3. CHECKLISTEN
+        // ==========================================
+        function renderTodos() {
+            const listeEl = document.getElementById('todo-liste');
+            const statsEl = document.getElementById('todo-stats');
+
+            const offen = appData.todos.filter(t => !t.erledigt).length;
+            statsEl.textContent = `${offen} offen / ${appData.todos.length} gesamt`;
+
+            if (appData.todos.length === 0) {
+                listeEl.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm">Deine Checkliste ist leer.</div>`;
+                return;
+            }
+
+            // Offene nach oben, erledigte nach unten
+            const sortiert = [...appData.todos].sort((a, b) => Number(a.erledigt) - Number(b.erledigt));
+
+            listeEl.innerHTML = sortiert.map(todo => `
+                <div class="p-3.5 sm:p-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors">
+                    <label class="flex items-center gap-3.5 cursor-pointer flex-1 min-w-0">
+                        <input type="checkbox" ${todo.erledigt ? 'checked' : ''} onchange="toggleTodo(${todo.id})" class="w-5 h-5 rounded-md border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0">
+                        <div class="min-w-0 flex-1">
+                            <span class="text-sm font-medium block truncate ${todo.erledigt ? 'line-through text-slate-400' : 'text-slate-800'}">
+                                ${escapeHTML(todo.text)}
+                            </span>
+                            <span class="text-[11px] text-slate-400">${escapeHTML(todo.kategorie)}</span>
+                        </div>
+                    </label>
+                    <button onclick="deleteTodo(${todo.id})" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors shrink-0">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function toggleTodo(id) {
+            const todo = appData.todos.find(t => t.id === id);
+            if (todo) {
+                todo.erledigt = !todo.erledigt;
+                saveData();
+                renderTodos();
+            }
+        }
+
+        function deleteTodo(id) {
+            appData.todos = appData.todos.filter(t => t.id !== id);
+            saveData();
+            renderTodos();
+        }
+
+        function clearCompletedTodos() {
+            const hasCompleted = appData.todos.some(t => t.erledigt);
+            if (!hasCompleted) return;
+            customConfirm('Alle abgehakten Punkte entfernen?', () => {
+                appData.todos = appData.todos.filter(t => !t.erledigt);
+                saveData();
+                renderTodos();
+                showToast('Erledigte Aufgaben entfernt');
+            });
+        }
+
+        // ==========================================
+        // RENDER & LOGIK: 4. TERMINE
+        // ==========================================
+        function renderTermine() {
+            const listeEl = document.getElementById('termin-liste');
+            if (appData.termine.length === 0) {
+                listeEl.innerHTML = `<div class="bg-white p-8 rounded-2xl border border-slate-200/80 text-center text-slate-400 text-sm">Keine Termine eingetragen.</div>`;
+                return;
+            }
+
+            // Chronologisch sortieren
+            const sortiert = [...appData.termine].sort((a, b) => {
+                return new Date(`${a.datum}T${a.zeit}`) - new Date(`${b.datum}T${b.zeit}`);
+            });
+
+            const heute = new Date().toISOString().split('T')[0];
+
+            listeEl.innerHTML = sortiert.map(termin => {
+                const isPast = termin.datum < heute;
+                const isToday = termin.datum === heute;
+                return `
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border ${isToday ? 'border-blue-400 ring-1 ring-blue-100' : 'border-slate-200/80'} flex items-center justify-between gap-4 ${isPast ? 'opacity-60' : ''}">
+                        <div class="flex items-center gap-4 min-w-0">
+                            <div class="bg-blue-50 text-blue-700 px-3 py-2 rounded-xl text-center shrink-0 min-w-[76px]">
+                                <span class="block text-xs font-bold uppercase">${formatDateDE(termin.datum).slice(0, 5)}</span>
+                                <span class="block text-sm font-extrabold mt-0.5">${escapeHTML(termin.zeit)}</span>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <h3 class="font-semibold text-slate-800 text-base truncate">${escapeHTML(termin.titel)}</h3>
+                                    ${isToday ? '<span class="px-2 py-0.5 text-[10px] font-bold uppercase bg-blue-600 text-white rounded-full">Heute</span>' : ''}
+                                </div>
+                                ${termin.notiz ? `<p class="text-xs text-slate-500 mt-1 truncate"><i class="fa-solid fa-location-dot mr-1 text-slate-400"></i>${escapeHTML(termin.notiz)}</p>` : ''}
+                            </div>
+                        </div>
+                        <button onclick="deleteTermin(${termin.id})" class="p-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors shrink-0">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteTermin(id) {
+            customConfirm('Diesen Termin wirklich löschen?', () => {
+                appData.termine = appData.termine.filter(t => t.id !== id);
+                saveData();
+                renderTermine();
+                showToast('Termin gelöscht');
+            });
+        }
+
+        // ==========================================
+        // RENDER & LOGIK: 5. WOCHENPLANER
+        // ==========================================
+        const WOCHENTAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+
+        function renderWochenplaner() {
+            const gridEl = document.getElementById('wochen-grid');
+            // Aktuellen Wochentag bestimmen (0 = Sonntag in JS)
+            const jsDay = new Date().getDay();
+            const heuteName = WOCHENTAGE[jsDay === 0 ? 6 : jsDay - 1];
+
+            gridEl.innerHTML = WOCHENTAGE.map(tag => {
+                const aufgaben = appData.wochenplaner[tag] || [];
+                const isToday = tag === heuteName;
+
+                return `
+                    <div class="bg-white rounded-2xl shadow-sm border ${isToday ? 'border-blue-400 ring-1 ring-blue-100' : 'border-slate-200/80'} flex flex-col overflow-hidden">
+                        <div class="p-3.5 ${isToday ? 'bg-blue-600 text-white' : 'bg-slate-50 text-slate-800 border-b border-slate-100'} flex items-center justify-between">
+                            <span class="font-semibold text-sm">${tag}</span>
+                            ${isToday ? '<span class="text-[10px] font-bold uppercase bg-white/20 px-2 py-0.5 rounded-full">Heute</span>' : ''}
+                        </div>
+                        <div class="p-3.5 flex-1 space-y-2 min-h-[120px]">
+                            ${aufgaben.length === 0 ? '<p class="text-xs text-slate-400 italic py-2">Keine Einträge</p>' : ''}
+                            ${aufgaben.map(item => `
+                                <div class="flex items-start justify-between gap-2 group bg-slate-50/80 p-2 rounded-xl border border-slate-100">
+                                    <label class="flex items-start gap-2 cursor-pointer flex-1 min-w-0">
+                                        <input type="checkbox" ${item.erledigt ? 'checked' : ''} onchange="toggleWochenTask('${tag}', ${item.id})" class="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                        <span class="text-xs leading-relaxed break-words ${item.erledigt ? 'line-through text-slate-400' : 'text-slate-700'}">${escapeHTML(item.text)}</span>
+                                    </label>
+                                    <button onclick="deleteWochenTask('${tag}', ${item.id})" class="text-slate-300 hover:text-rose-600 text-xs p-0.5 transition-colors">
+                                        <i class="fa-solid fa-xmark"></i>
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <form onsubmit="addWochenTask(event, '${tag}')" class="p-2.5 border-t border-slate-100 bg-slate-50/50 flex gap-1.5">
+                            <input type="text" id="input-${tag}" placeholder="Plan hinzufügen..." required class="flex-1 text-xs rounded-lg border border-slate-200 px-2.5 py-1.5 bg-white focus:ring-1 focus:ring-blue-500 outline-none">
+                            <button type="submit" class="px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs transition-colors">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                        </form>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addWochenTask(e, tag) {
+            e.preventDefault();
+            const input = document.getElementById(`input-${tag}`);
+            const text = input.value.trim();
+            if (!text) return;
+
+            if (!appData.wochenplaner[tag]) appData.wochenplaner[tag] = [];
+            appData.wochenplaner[tag].push({
+                id: Date.now(),
+                text,
+                erledigt: false
+            });
+
+            saveData();
+            renderWochenplaner();
+        }
+
+        function toggleWochenTask(tag, id) {
+            const task = appData.wochenplaner[tag]?.find(t => t.id === id);
+            if (task) {
+                task.erledigt = !task.erledigt;
+                saveData();
+                renderWochenplaner();
+            }
+        }
+
+        function deleteWochenTask(tag, id) {
+            appData.wochenplaner[tag] = appData.wochenplaner[tag].filter(t => t.id !== id);
+            saveData();
+            renderWochenplaner();
+        }
+
+        function clearWochenplaner() {
+            customConfirm('Möchtest du wirklich alle Einträge der gesamten Woche löschen?', () => {
+                WOCHENTAGE.forEach(tag => appData.wochenplaner[tag] = []);
+                saveData();
+                renderWochenplaner();
+                showToast('Wochenplaner geleert');
+            });
+        }
+
+        // ==========================================
+        // RENDER & LOGIK: 6. TELEFONBUCH
+        // ==========================================
+        function renderKontakte() {
+            const query = document.getElementById('kontakt-suche').value.toLowerCase();
+            const listeEl = document.getElementById('kontakt-liste');
+
+            const gefiltert = appData.kontakte
+                .filter(k => k.name.toLowerCase().includes(query) || k.telefon.toLowerCase().includes(query) || (k.info && k.info.toLowerCase().includes(query)))
+                .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+
+            if (gefiltert.length === 0) {
+                listeEl.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border border-slate-200/80 text-center text-slate-400 text-sm">Keine Kontakte gefunden.</div>`;
+                return;
+            }
+
+            listeEl.innerHTML = gefiltert.map(kontakt => {
+                const initials = kontakt.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+                const cleanPhone = kontakt.telefon.replace(/[^0-9+]/g, '');
+                return `
+                    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-11 h-11 rounded-full bg-slate-100 text-slate-700 font-bold text-sm flex items-center justify-center shrink-0">
+                                ${escapeHTML(initials || '?')}
+                            </div>
+                            <div class="min-w-0">
+                                <h3 class="font-semibold text-slate-800 text-sm truncate">${escapeHTML(kontakt.name)}</h3>
+                                <p class="text-sm text-blue-600 font-medium mt-0.5 truncate">${escapeHTML(kontakt.telefon)}</p>
+                                ${kontakt.info ? `<p class="text-xs text-slate-400 mt-0.5 truncate">${escapeHTML(kontakt.info)}</p>` : ''}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <a href="tel:${cleanPhone}" class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 hover:bg-emerald-600 hover:text-white flex items-center justify-center transition-colors" title="Anrufen">
+                                <i class="fa-solid fa-phone text-sm"></i>
+                            </a>
+                            <button onclick="deleteKontakt(${kontakt.id})" class="w-9 h-9 rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600 flex items-center justify-center transition-colors" title="Löschen">
+                                <i class="fa-solid fa-trash-can text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function deleteKontakt(id) {
+            customConfirm('Diesen Kontakt wirklich löschen?', () => {
+                appData.kontakte = appData.kontakte.filter(k => k.id !== id);
+                saveData();
+                renderKontakte();
+                showToast('Kontakt gelöscht');
+            });
+        }
+
+        // ==========================================
+        // DATENSICHERUNG (JSON EXPORT & IMPORT)
+        // ==========================================
+        function exportData() {
+            const dataStr = JSON.stringify(appData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const datum = new Date().toISOString().split('T')[0];
+
+            a.href = url;
+            a.download = `organiser-backup-${datum}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Backup erfolgreich heruntergeladen');
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported && typeof imported === 'object') {
+                        appData = {
+                            finanzen: imported.finanzen || [],
+                            notizen: imported.notizen || [],
+                            todos: imported.todos || [],
+                            termine: imported.termine || [],
+                            wochenplaner: imported.wochenplaner || appData.wochenplaner,
+                            kontakte: imported.kontakte || []
+                        };
+                        saveData();
+                        renderAll();
+                        showToast('Backup erfolgreich wiederhergestellt!');
+                    } else {
+                        throw new Error('Ungültiges Format');
+                    }
+                } catch (err) {
+                    showToast('Fehler: Ungültige Backup-Datei.', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>
